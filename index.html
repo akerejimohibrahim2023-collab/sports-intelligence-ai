@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sports Intelligence AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#eef2ff;font-family:Arial,sans-serif}
+header{padding:22px;background:#121a30;border-bottom:1px solid #29334c}
+h1{margin:0;color:#42d9a0;font-size:23px}
+header p{color:#9eabc4;font-size:13px}
+main{padding:18px;max-width:1000px;margin:auto}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card,.panel{background:#151f36;border:1px solid #293752;border-radius:12px;padding:16px}
+.card strong{font-size:25px;color:#42d9a0}
+.card p{margin:6px 0;color:#aab6ce;font-size:13px}
+h2{font-size:17px;margin-top:25px}
+.controls{display:grid;gap:10px;margin:15px 0}
+input,select{width:100%;padding:13px;border-radius:8px;border:1px solid #34415d;background:#0e172b;color:white}
+.sports{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.sport{padding:13px;background:#202d47;border:1px solid #34415d;color:white;border-radius:9px}
+.sport.active{border-color:#42d9a0;color:#42d9a0}
+.item{padding:14px 0;border-bottom:1px solid #293752}
+.item:last-child{border:0}
+.item strong{display:block;margin-bottom:7px}
+.status{font-size:11px;color:#f3c76b}
+small{color:#9eabc4}
+.note{font-size:12px;line-height:1.6;color:#aab6ce}
+footer{text-align:center;color:#77849d;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>SPORTS INTELLIGENCE AI</h1>
+<p>Your multi-sport betting analysis centre</p>
+</header>
+<main>
+<div class="stats">
+<div class="card"><strong>4</strong><p>Sports covered</p></div>
+<div class="card"><strong id="total">12</strong><p>Sample competitions</p></div>
+</div>
+
+<h2>Select a sport</h2>
+<div class="sports">
+<button class="sport active" data-sport="Football">⚽ Football</button>
+<button class="sport" data-sport="Basketball">🏀 Basketball</button>
+<button class="sport" data-sport="Ice Hockey">🏒 Ice Hockey</button>
+<button class="sport" data-sport="Tennis">🎾 Tennis</button>
+</div>
+
+<h2>Competition directory</h2>
+<div class="controls">
+<input id="search" placeholder="Search competitions...">
+<select id="status">
+<option value="All">All coverage statuses</option>
+<option>Not tested</option>
+<option>Supported</option>
+<option>Limited</option>
+<option>Unavailable</option>
+</select>
+</div>
+<div class="panel" id="results"></div>
+
+<h2>Coverage verification</h2>
+<div class="panel">
+<p class="note">The directory is prepared for API testing. Competitions currently show Not tested. No live fixture or provider coverage is being claimed yet.</p>
+<p class="note">Next: connect the sports data API securely, test each competition and update its coverage status from actual API responses.</p>
+</div>
+</main>
+<footer>Sports Intelligence AI · Development version 1.0</footer>
+
+<script>
+const competitions={
+Football:["English Premier League","English Championship","English League One","La Liga","La Liga 2","Bundesliga","Serie A","Ligue 1","Nigeria NPFL","South African Premiership","UEFA Champions League","AFCON"],
+Basketball:["NBA","NCAA Men's Division I","NCAA Women's Division I","NCAA March Madness","WNBA","EuroLeague","EuroCup","Nigerian Premier Basketball League","FIBA World Cup","NBL Australia","CBA China","Basketball Africa League"],
+"Ice Hockey":["NHL","AHL","ECHL","SHL Sweden","Liiga Finland","KHL","DEL Germany","National League Switzerland","IIHF World Championship","HockeyAllsvenskan","Czech Extraliga","OHL"],
+Tennis:["ATP Tour","WTA Tour","ATP Challenger Tour","ITF Men's Tour","ITF Women's Tour","Australian Open","French Open","Wimbledon","US Open","Davis Cup","Billie Jean King Cup","United Cup"]
+};
+let selected="Football";
+const coverage={};
+function render(){
+const q=document.getElementById("search").value.toLowerCase();
+const s=document.getElementById("status").value;
+const list=competitions[selected].filter(name=>{
+const state=coverage[name]||"Not tested";
+return name.toLowerCase().includes(q)&&(s==="All"||s===state);
+});
+document.getElementById("total").textContent=competitions[selected].length;
+document.getElementById("results").innerHTML=list.length?list.map(name=>{
+const state=coverage[name]||"Not tested";
+return `<div class="item"><strong>${name}</strong><span class="status">${state}</span></div>`;
+}).join(""):"<p>No matching competitions found.</p>";
+}
+document.querySelectorAll(".sport").forEach(btn=>{
+btn.addEventListener("click",()=>{
+selected=btn.dataset.sport;
+document.querySelectorAll(".sport").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+render();
+});
+});
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("status").addEventListener("change",render);
+render();
+</script>
+</body>
+</html>
