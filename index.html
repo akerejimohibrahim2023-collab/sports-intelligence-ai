@@ -2,43 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sports Intelligence AI</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1020;color:#eef2ff;font-family:Arial,sans-serif}
 header{padding:22px;background:#121a30;border-bottom:1px solid #29334c}
-h1{margin:0;color:#42d9a0;font-size:23px}
-header p{color:#9eabc4;font-size:13px}
-main{padding:18px;max-width:1000px;margin:auto}
+h1{color:#42d9a0;font-size:23px;margin:0}
+header p,.muted{color:#9eabc4;font-size:13px}
+main{max-width:1100px;margin:auto;padding:18px}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .card,.panel{background:#151f36;border:1px solid #293752;border-radius:12px;padding:16px}
 .card strong{font-size:25px;color:#42d9a0}
-.card p{margin:6px 0;color:#aab6ce;font-size:13px}
-h2{font-size:17px;margin-top:25px}
-.controls{display:grid;gap:10px;margin:15px 0}
-input,select{width:100%;padding:13px;border-radius:8px;border:1px solid #34415d;background:#0e172b;color:white}
+.card p{color:#aab6ce;font-size:13px}
+h2{font-size:18px;margin-top:25px}
 .sports{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-.sport{padding:13px;background:#202d47;border:1px solid #34415d;color:white;border-radius:9px}
-.sport.active{border-color:#42d9a0;color:#42d9a0}
+button,select,input{padding:13px;border-radius:8px;border:1px solid #34415d;background:#0e172b;color:white}
+button{cursor:pointer}
+.sport.active{border-color:#42d9a0;color:#42d9a0;background:#172e37}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+.filters input{grid-column:1/-1}
 .item{padding:14px 0;border-bottom:1px solid #293752}
 .item:last-child{border:0}
 .item strong{display:block;margin-bottom:7px}
-.status{font-size:11px;color:#f3c76b}
-small{color:#9eabc4}
-.note{font-size:12px;line-height:1.6;color:#aab6ce}
+.tag{font-size:11px;color:#f3c76b}
+.item small{display:block;color:#9eabc4;margin-top:5px}
 footer{text-align:center;color:#77849d;padding:25px;font-size:12px}
+@media(min-width:650px){.sports{grid-template-columns:repeat(4,1fr)}.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
 <header>
 <h1>SPORTS INTELLIGENCE AI</h1>
-<p>Your multi-sport betting analysis centre</p>
+<p>Global multi-sport betting analysis platform</p>
 </header>
 <main>
 <div class="stats">
-<div class="card"><strong>4</strong><p>Sports covered</p></div>
-<div class="card"><strong id="total">12</strong><p>Sample competitions</p></div>
+<div class="card"><strong>4</strong><p>Sports</p></div>
+<div class="card"><strong id="total">0</strong><p>Listed competitions</p></div>
+<div class="card"><strong id="countries">0</strong><p>Countries / regions</p></div>
+<div class="card"><strong id="tested">0</strong><p>API verified</p></div>
 </div>
 
 <h2>Select a sport</h2>
@@ -49,9 +52,18 @@ footer{text-align:center;color:#77849d;padding:25px;font-size:12px}
 <button class="sport" data-sport="Tennis">🎾 Tennis</button>
 </div>
 
-<h2>Competition directory</h2>
-<div class="controls">
-<input id="search" placeholder="Search competitions...">
+<h2>Global competition directory</h2>
+<div class="filters">
+<input id="search" placeholder="Search league, tournament or country">
+<select id="country"><option value="All">All countries</option></select>
+<select id="category">
+<option value="All">All categories</option>
+<option>Men</option>
+<option>Women</option>
+<option>Youth</option>
+<option>International</option>
+<option>College</option>
+</select>
 <select id="status">
 <option value="All">All coverage statuses</option>
 <option>Not tested</option>
@@ -62,46 +74,83 @@ footer{text-align:center;color:#77849d;padding:25px;font-size:12px}
 </div>
 <div class="panel" id="results"></div>
 
-<h2>Coverage verification</h2>
+<h2>Coverage information</h2>
 <div class="panel">
-<p class="note">The directory is prepared for API testing. Competitions currently show Not tested. No live fixture or provider coverage is being claimed yet.</p>
-<p class="note">Next: connect the sports data API securely, test each competition and update its coverage status from actual API responses.</p>
+<p class="muted">All competitions begin with Not tested. A competition will only be marked Supported after successful retrieval from a connected sports data provider.</p>
+<p class="muted">This directory is a competition catalogue, not proof of live fixture or betting odds availability.</p>
 </div>
 </main>
-<footer>Sports Intelligence AI · Development version 1.0</footer>
+<footer>Sports Intelligence AI · Global Directory</footer>
 
 <script>
-const competitions={
-Football:["English Premier League","English Championship","English League One","La Liga","La Liga 2","Bundesliga","Serie A","Ligue 1","Nigeria NPFL","South African Premiership","UEFA Champions League","AFCON"],
-Basketball:["NBA","NCAA Men's Division I","NCAA Women's Division I","NCAA March Madness","WNBA","EuroLeague","EuroCup","Nigerian Premier Basketball League","FIBA World Cup","NBL Australia","CBA China","Basketball Africa League"],
-"Ice Hockey":["NHL","AHL","ECHL","SHL Sweden","Liiga Finland","KHL","DEL Germany","National League Switzerland","IIHF World Championship","HockeyAllsvenskan","Czech Extraliga","OHL"],
-Tennis:["ATP Tour","WTA Tour","ATP Challenger Tour","ITF Men's Tour","ITF Women's Tour","Australian Open","French Open","Wimbledon","US Open","Davis Cup","Billie Jean King Cup","United Cup"]
+const raw={
+Football:[
+["England","Premier League","Men"],["England","Championship","Men"],["England","League One","Men"],["England","League Two","Men"],["England","National League","Men"],["England","National League North","Men"],["England","National League South","Men"],["England","Women's Super League","Women"],["England","Women's Championship","Women"],
+["Spain","La Liga","Men"],["Spain","La Liga 2","Men"],["Spain","Primera Federación","Men"],["Spain","Segunda Federación","Men"],["Spain","Liga F","Women"],
+["Germany","Bundesliga","Men"],["Germany","2. Bundesliga","Men"],["Germany","3. Liga","Men"],["Germany","Regionalliga","Men"],["Germany","Frauen-Bundesliga","Women"],
+["Italy","Serie A","Men"],["Italy","Serie B","Men"],["Italy","Serie C","Men"],["Italy","Serie A Women","Women"],
+["France","Ligue 1","Men"],["France","Ligue 2","Men"],["France","Championnat National","Men"],["France","National 2","Men"],["France","Première Ligue","Women"],
+["Portugal","Primeira Liga","Men"],["Portugal","Liga Portugal 2","Men"],["Portugal","Liga 3","Men"],
+["Netherlands","Eredivisie","Men"],["Netherlands","Eerste Divisie","Men"],["Netherlands","Tweede Divisie","Men"],["Netherlands","Eredivisie Women","Women"],
+["Scotland","Premiership","Men"],["Scotland","Championship","Men"],["Belgium","Pro League","Men"],["Belgium","Challenger Pro League","Men"],
+["Turkey","Süper Lig","Men"],["Turkey","1. Lig","Men"],["Turkey","2. Lig","Men"],
+["Austria","Bundesliga","Men"],["Switzerland","Super League","Men"],["Greece","Super League","Men"],["Denmark","Superliga","Men"],["Norway","Eliteserien","Men"],["Sweden","Allsvenskan","Men"],["Poland","Ekstraklasa","Men"],["Czechia","First League","Men"],["Croatia","HNL","Men"],["Serbia","SuperLiga","Men"],["Romania","Liga I","Men"],["Ukraine","Premier League","Men"],
+["Nigeria","NPFL","Men"],["South Africa","Premiership","Men"],["Egypt","Premier League","Men"],["Morocco","Botola Pro","Men"],["Algeria","Ligue 1","Men"],["Tunisia","Ligue 1","Men"],["Ghana","Premier League","Men"],["Kenya","Premier League","Men"],["Tanzania","Premier League","Men"],
+["Saudi Arabia","Pro League","Men"],["UAE","Pro League","Men"],["Qatar","Stars League","Men"],["Japan","J1 League","Men"],["Japan","J2 League","Men"],["South Korea","K League 1","Men"],["South Korea","K League 2","Men"],["China","Super League","Men"],["India","Super League","Men"],["Indonesia","Liga 1","Men"],["Thailand","Thai League 1","Men"],
+["USA","Major League Soccer","Men"],["USA","USL Championship","Men"],["USA","NWSL","Women"],["Mexico","Liga MX","Men"],["Brazil","Série A","Men"],["Brazil","Série B","Men"],["Brazil","Série C","Men"],["Argentina","Primera División","Men"],["Colombia","Primera A","Men"],["Chile","Primera División","Men"],["Uruguay","Primera División","Men"],
+["International","FIFA World Cup","International"],["International","Women's World Cup","International"],["International","AFCON","International"],["International","Copa América","International"],["International","UEFA Nations League","International"],["International","UEFA Champions League","International"],["International","Europa League","International"],["International","Conference League","International"],["International","Copa Libertadores","International"],["International","Copa Sudamericana","International"],["International","Women's Champions League","International"]
+],
+Basketball:[
+["USA","NBA","Men"],["USA","WNBA","Women"],["USA","NBA G League","Men"],["USA","NCAA Division I Men's","College"],["USA","NCAA Division I Women's","College"],["USA","NCAA Division II Men's","College"],["USA","NCAA Division II Women's","College"],["USA","NCAA Division III Men's","College"],["USA","NCAA Division III Women's","College"],["USA","NAIA Men's Basketball","College"],["USA","NAIA Women's Basketball","College"],["USA","NJCAA Basketball","College"],
+["Europe","EuroLeague","Men"],["Europe","EuroCup","Men"],["Europe","Basketball Champions League","Men"],["Europe","EuroLeague Women","Women"],["Spain","Liga ACB","Men"],["Spain","Liga Femenina","Women"],["Germany","BBL","Men"],["France","LNB Pro A","Men"],["France","LFB","Women"],["Italy","Lega Basket Serie A","Men"],["Turkey","BSL","Men"],["Greece","Greek Basket League","Men"],["Lithuania","LKL","Men"],["Australia","NBL","Men"],["Australia","WNBL","Women"],["China","CBA","Men"],["Japan","B.League","Men"],["South Korea","KBL","Men"],["Philippines","PBA","Men"],["New Zealand","NBL","Men"],["Nigeria","Premier Basketball League","Men"],["Africa","Basketball Africa League","International"],["Africa","AfroBasket","International"],["International","FIBA Basketball World Cup","International"],["International","Olympic Basketball","International"],["International","FIBA Women's World Cup","International"]
+],
+"Ice Hockey":[
+["USA/Canada","NHL","Men"],["USA","AHL","Men"],["USA","ECHL","Men"],["USA","SPHL","Men"],["Canada","WHL","Youth"],["Canada","OHL","Youth"],["Canada","QMJHL","Youth"],["USA","USHL","Youth"],["Sweden","SHL","Men"],["Sweden","HockeyAllsvenskan","Men"],["Finland","Liiga","Men"],["Finland","Mestis","Men"],["Russia","KHL","Men"],["Germany","DEL","Men"],["Switzerland","National League","Men"],["Czechia","Czech Extraliga","Men"],["Slovakia","Slovak Extraliga","Men"],["Austria","ICE Hockey League","Men"],["Norway","EliteHockey Ligaen","Men"],["Denmark","Metal Ligaen","Men"],["International","IIHF World Championship","International"],["International","IIHF Women's World Championship","International"],["International","Olympic Ice Hockey","International"]
+],
+Tennis:[
+["International","ATP Tour","Men"],["International","WTA Tour","Women"],["International","ATP Challenger Tour","Men"],["International","ITF Men's World Tennis Tour","Men"],["International","ITF Women's World Tennis Tour","Women"],["International","Australian Open","International"],["International","French Open","International"],["International","Wimbledon","International"],["International","US Open","International"],["International","Davis Cup","Men"],["International","Billie Jean King Cup","Women"],["International","United Cup","International"],["International","Olympic Tennis","International"],["International","Next Gen ATP Finals","Men"],["International","WTA Finals","Women"],["International","ATP Finals","Men"],["International","Junior Grand Slam","Youth"],["International","ITF Junior Tour","Youth"]
+]
 };
-let selected="Football";
-const coverage={};
+
+let sport="Football";
+let states={};
+let data=[];
+for(const [sp,rows] of Object.entries(raw)){
+rows.forEach(r=>data.push({sport:sp,country:r[0],name:r[1],category:r[2]}));
+}
 function render(){
 const q=document.getElementById("search").value.toLowerCase();
-const s=document.getElementById("status").value;
-const list=competitions[selected].filter(name=>{
-const state=coverage[name]||"Not tested";
-return name.toLowerCase().includes(q)&&(s==="All"||s===state);
+const c=document.getElementById("country").value;
+const cat=document.getElementById("category").value;
+const st=document.getElementById("status").value;
+const list=data.filter(x=>{
+const status=states[x.sport+"|"+x.country+"|"+x.name]||"Not tested";
+return x.sport===sport &&
+(x.name+" "+x.country).toLowerCase().includes(q) &&
+(c==="All"||x.country===c) &&
+(cat==="All"||x.category===cat) &&
+(st==="All"||st===status);
 });
-document.getElementById("total").textContent=competitions[selected].length;
-document.getElementById("results").innerHTML=list.length?list.map(name=>{
-const state=coverage[name]||"Not tested";
-return `<div class="item"><strong>${name}</strong><span class="status">${state}</span></div>`;
-}).join(""):"<p>No matching competitions found.</p>";
+document.getElementById("results").innerHTML=list.length?list.map(x=>{
+const key=x.sport+"|"+x.country+"|"+x.name;
+return `<div class="item"><strong>${x.name}</strong><span class="tag">${states[key]||"Not tested"}</span><small>${x.country} · ${x.category}</small></div>`;
+}).join(""):"<p class='muted'>No competitions match your filters.</p>";
+document.getElementById("total").textContent=data.length;
+document.getElementById("countries").textContent=new Set(data.map(x=>x.country)).size;
+document.getElementById("tested").textContent=Object.values(states).filter(x=>x==="Supported").length;
+const countries=[...new Set(data.filter(x=>x.sport===sport).map(x=>x.country))].sort();
+const sel=document.getElementById("country");
+const old=sel.value;
+sel.innerHTML='<option value="All">All countries</option>'+countries.map(x=>`<option>${x}</option>`).join("");
+sel.value=countries.includes(old)?old:"All";
 }
-document.querySelectorAll(".sport").forEach(btn=>{
-btn.addEventListener("click",()=>{
-selected=btn.dataset.sport;
-document.querySelectorAll(".sport").forEach(b=>b.classList.remove("active"));
-btn.classList.add("active");
+document.querySelectorAll(".sport").forEach(b=>b.onclick=()=>{
+sport=b.dataset.sport;
+document.querySelectorAll(".sport").forEach(x=>x.classList.toggle("active",x===b));
+document.getElementById("country").value="All";
 render();
 });
-});
-document.getElementById("search").addEventListener("input",render);
-document.getElementById("status").addEventListener("change",render);
+["search","country","category","status"].forEach(id=>document.getElementById(id).addEventListener(id==="search"?"input":"change",render));
 render();
 </script>
 </body>
